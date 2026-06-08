@@ -2,7 +2,7 @@ import requests
 import json
 import os
 from dotenv import load_dotenv
-from runner import run_command, read_file, write_file, search_text
+from runner import run_command, read_file, write_file, rename_file, search_text
 
 load_dotenv()
 
@@ -29,6 +29,10 @@ TOOLS = {
     "write_file": {
         "fn": lambda args: write_file(args.get("path", ""), args.get("content", "")),
         "description": "Write text to a file. Requires args: path, content"
+    },
+    "rename_file": {
+        "fn": lambda args: rename_file(args.get("src", ""), args.get("dst", "")),
+        "description": "Rename or move a file. Requires args: src (current path), dst (new path)"
     },
     "search_text": {
         "fn": lambda args: search_text(args.get("pattern", ""), args.get("path", ".")),
@@ -70,12 +74,16 @@ def ask_llm(messages):
     return parsed
 
 def run_agent(user_prompt):
-    system_msg = f"""You are a coding agent. You have access to these tools:
-{build_tool_list()}
+    cwd = os.getcwd()
 
-Always respond with ONLY valid JSON in one of these two formats:
-- To call a tool: {{"tool": "tool_name", "args": {{}}, "done": false}}
-- When the task is complete: {{"tool": null, "args": {{}}, "done": true}}"""
+    system_msg = f"""You are a coding agent. The current working directory is: {cwd}
+    When referencing files, always use full absolute paths based on that directory.
+    You have access to these tools:
+    {build_tool_list()}
+
+    Always respond with ONLY valid JSON in one of these two formats:
+    - To call a tool: {{"tool": "tool_name", "args": {{}}, "done": false}}
+    - When the task is complete: {{"tool": null, "args": {{}}, "done": true}}"""
 
     messages = [
         {"role": "system", "content": system_msg},
@@ -109,7 +117,7 @@ Always respond with ONLY valid JSON in one of these two formats:
         messages.append({"role": "user", "content": f"Tool result for {tool_name}: {tool_output}"})
 
         history.append({"step": step, "tool": tool_name, "args": args, "result": tool_output})
-        print(f"Output: {tool_output[:300]}")
+        print(f"Output: {tool_output}")
 
     return history
 

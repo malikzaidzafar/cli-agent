@@ -1,4 +1,5 @@
 import subprocess
+import os
 
 BLOCKED_COMMANDS = ["rm -rf", "mkfs", "dd if=/dev/zero"]
 
@@ -23,6 +24,13 @@ def write_file(path, content):
         with open(path, "w") as f:
             f.write(content)
         return {"stdout": f"Successfully wrote to {path}", "stderr": "", "returncode": 0}
+    except Exception as e:
+        return {"stdout": "", "stderr": str(e), "returncode": 1}
+
+def rename_file(src, dst):
+    try:
+        os.rename(src, dst)
+        return {"stdout": f"Renamed {src} to {dst}", "stderr": "", "returncode": 0}
     except Exception as e:
         return {"stdout": "", "stderr": str(e), "returncode": 1}
 
